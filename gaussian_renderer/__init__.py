@@ -2,7 +2,6 @@
 # Copyright (C) 2023, Inria
 # GRAPHDECO research group, https://team.inria.fr/graphdeco
 # All rights reserved.
-#
 # This software is free for non-commercial, research and evaluation use 
 # under the terms of the LICENSE.md file.
 #
@@ -24,6 +23,7 @@ def render(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.Tensor, 
     """
  
     # Create zero tensor. We will use it to make pytorch return gradients of the 2D (screen-space) means
+    # screenspace_points = torch.zeros_like(pc.get_xyz, dtype=pc.get_xyz.dtype, requires_grad=True, device="cuda") + 0
     screenspace_points = torch.zeros((pc.get_xyz.shape[0], 4), dtype=pc.get_xyz.dtype, requires_grad=True, device="cuda") + 0
     try:
         screenspace_points.retain_grad()
@@ -81,10 +81,9 @@ def render(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.Tensor, 
             shs = pc.get_features
     else:
         colors_precomp = override_color
-
-    # Rasterize visible Gaussians to image, obtain their radii (on screen).
     gs_w = None
-    rendered_image, radii, gs_w = rasterizer(
+    # Rasterize visible Gaussians to image, obtain their radii (on screen). 
+    rendered_image, radii , gs_w = rasterizer(
         means3D = means3D,
         means2D = means2D,
         shs = shs,
@@ -100,5 +99,4 @@ def render(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.Tensor, 
             "viewspace_points": screenspace_points,
             "visibility_filter" : radii > 0,
             "radii": radii,
-            "gs_w": gs_w
-            }
+            "gs_w": gs_w}

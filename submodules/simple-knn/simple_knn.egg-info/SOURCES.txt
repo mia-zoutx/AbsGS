@@ -3,6 +3,10 @@ setup.py
 simple_knn.cu
 spatial.cu
 simple_knn.egg-info/PKG-INFO
+simple_knn.egg-info/PKG-INFO(1)
+simple_knn.egg-info/SOURCES(1).txt
 simple_knn.egg-info/SOURCES.txt
+simple_knn.egg-info/dependency_links(1).txt
 simple_knn.egg-info/dependency_links.txt
+simple_knn.egg-info/top_level(1).txt
 simple_knn.egg-info/top_level.txt

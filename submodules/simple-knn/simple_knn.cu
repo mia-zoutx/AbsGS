@@ -93,7 +93,6 @@ __global__ void boxMinMax(uint32_t P, float3* points, uint32_t* indices, MinMax*
 
 	__shared__ MinMax redResult[BOX_SIZE];
 
-    // ???
 	for (int off = BOX_SIZE / 2; off >= 1; off /= 2)
 	{
 		if (threadIdx.x < 2 * off)
@@ -130,7 +129,7 @@ __device__ __host__ float distBoxPoint(const MinMax& box, const float3& p)
 }
 
 template<int K>
-__device__ void updateKBest(const float3& ref, const float3& point, float* knn) //ref是自己的点，point是查询点
+__device__ void updateKBest(const float3& ref, const float3& point, float* knn)
 {
 	float3 d = { point.x - ref.x, point.y - ref.y, point.z - ref.z };
 	float dist = d.x * d.x + d.y * d.y + d.z * d.z;
@@ -152,16 +151,16 @@ __global__ void boxMeanDist(uint32_t P, float3* points, uint32_t* indices, MinMa
 		return;
 
 	float3 point = points[indices[idx]];
-	float best[3] = { FLT_MAX, FLT_MAX, FLT_MAX };  //最近的3个点的距离
+	float best[3] = { FLT_MAX, FLT_MAX, FLT_MAX };
 
 	for (int i = max(0, idx - 3); i <= min(P - 1, idx + 3); i++)
 	{
 		if (i == idx)
 			continue;
-		updateKBest<3>(point, points[indices[i]], best);    //更新三个最近的距离，不需要知道是哪个点，【是否有序】
+		updateKBest<3>(point, points[indices[i]], best);
 	}
 
-	float reject = best[2]; //为什么要取出最后一个
+	float reject = best[2];
 	best[0] = FLT_MAX;
 	best[1] = FLT_MAX;
 	best[2] = FLT_MAX;
@@ -169,15 +168,15 @@ __global__ void boxMeanDist(uint32_t P, float3* points, uint32_t* indices, MinMa
 	for (int b = 0; b < (P + BOX_SIZE - 1) / BOX_SIZE; b++)
 	{
 		MinMax box = boxes[b];
-		float dist = distBoxPoint(box, point);  //到box的距离，内部为0
-		if (dist > reject || dist > best[2])    //若在box外，则到box的距离一定大于到box内任一点的距离，则不用继续计算
+		float dist = distBoxPoint(box, point);
+		if (dist > reject || dist > best[2])
 			continue;
 
-		for (int i = b * BOX_SIZE; i < min(P, (b + 1) * BOX_SIZE); i++) //这个index不知道什么确定的
+		for (int i = b * BOX_SIZE; i < min(P, (b + 1) * BOX_SIZE); i++)
 		{
 			if (i == idx)
 				continue;
-			updateKBest<3>(point, points[indices[i]], best);    //对相邻box内点进行查询
+			updateKBest<3>(point, points[indices[i]], best);
 		}
 	}
 	dists[indices[idx]] = (best[0] + best[1] + best[2]) / 3.0f;
@@ -200,12 +199,12 @@ void SimpleKNN::knn(int P, float3* points, float* meanDists)
 	cub::DeviceReduce::Reduce(temp_storage.data().get(), temp_storage_bytes, points, result, P, CustomMax(), init);
 	cudaMemcpy(&maxx, result, sizeof(float3), cudaMemcpyDeviceToHost);
 
-	thrust::device_vector<uint32_t> morton(P); //莫顿码
+	thrust::device_vector<uint32_t> morton(P);
 	thrust::device_vector<uint32_t> morton_sorted(P);
-	coord2Morton << <(P + 255) / 256, 256 >> > (P, points, minn, maxx, morton.data().get());    //点云莫顿编码，变为一维
+	coord2Morton << <(P + 255) / 256, 256 >> > (P, points, minn, maxx, morton.data().get());
 
-	thrust::device_vector<uint32_t> indices(P);     //GPU端vector
-	thrust::sequence(indices.begin(), indices.end());  //sequence:将元素设置为0，1，2，3，...
+	thrust::device_vector<uint32_t> indices(P);
+	thrust::sequence(indices.begin(), indices.end());
 	thrust::device_vector<uint32_t> indices_sorted(P);
 
 	cub::DeviceRadixSort::SortPairs(nullptr, temp_storage_bytes, morton.data().get(), morton_sorted.data().get(), indices.data().get(), indices_sorted.data().get(), P);

@@ -164,6 +164,24 @@ class GaussianModel:
         if self.active_sh_degree < self.max_sh_degree:
             self.active_sh_degree += 1
 
+    def compute_depth_in_camera(self, camera):
+        xyz_world = self.get_xyz
+        R = torch.from_numpy(camera.R).float().to(xyz_world.device)  # 转换为张量并移到目标设备
+        T = torch.from_numpy(camera.T).float().to(xyz_world.device)
+        R_repeated = R.unsqueeze(0).repeat(xyz_world.shape[0], 1, 1)
+        xyz_cam = torch.bmm(
+            R_repeated, 
+            (xyz_world - T).unsqueeze(-1)
+        ).squeeze(-1)
+        
+        depths = xyz_cam[:, 2]
+        return depths
+
+    def gaussian_weight(self, p1, p2, sigma=0.1):
+        distance_sq = torch.norm(p1 - p2, dim=1) ** 2
+        weight = torch.exp(-distance_sq / (2 * sigma ** 2))
+        return weight
+
     def create_from_pcd(self, pcd : BasicPointCloud, spatial_lr_scale : float):
         self.spatial_lr_scale = spatial_lr_scale
         fused_point_cloud = torch.tensor(np.asarray(pcd.points)).float().cuda()

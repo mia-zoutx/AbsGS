@@ -1,0 +1,4 @@
+# ninja log v5
+0	10105	1758272359191375598	/root/autodl-tmp/zonegaussian/submodules/simple-knn/build/temp.linux-x86_64-cpython-38/simple_knn.o	6ea5452c5fec84aa
+0	23690	1758272372745041259	/root/autodl-tmp/zonegaussian/submodules/simple-knn/build/temp.linux-x86_64-cpython-38/ext.o	5b86f5fd2c89d3c4
+1	42536	1758272391621734822	/root/autodl-tmp/zonegaussian/submodules/simple-knn/build/temp.linux-x86_64-cpython-38/spatial.o	2007c3b1c00d329f
